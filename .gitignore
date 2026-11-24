@@ -1,0 +1,7 @@
+.venv/
+.archive/
+__pycache__/
+.ipynb_checkpoints/
+config.json
+.env*
+.uv-cache/

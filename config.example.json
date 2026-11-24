@@ -1,0 +1,10 @@
+{
+  "source": "you@institution.example",
+  "documents": "documents@example.com",
+  "documents_root": "DOCUMENTS_FOLDER_ID",
+  "attachments": "mail-files@example.com",
+  "attachments_root": "ATTACHMENTS_FOLDER_ID",
+  "aliases": [],
+  "watched": [],
+  "shared_folders": []
+}
