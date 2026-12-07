@@ -1,6 +1,6 @@
 "use client";
 import {Button} from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {LogOut} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
@@ -11,24 +11,60 @@ export default function Home() {
   const [client] = useState(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    return url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
+    return url && key ? createClient(url, key, {
+      auth: { flowType: "pkce", detectSessionInUrl: false },
+    }) : null;
   });
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const callback = useRef<ReturnType<NonNullable<typeof client>["auth"]["exchangeCodeForSession"]> | null>(null);
 
   useEffect(() => {
     if (!client) return;
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("code");
+    const flowId = url.searchParams.get("sb_flow_id");
+    const providerError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+    if (code && !providerError) {
+      callback.current ??= client.auth.exchangeCodeForSession(code, flowId ? {flowId} : undefined);
+    }
+    let active = true;
+    let exchanging = callback.current !== null;
     const { data } = client.auth.onAuthStateChange((_event, current) => {
+      if (!active || exchanging) return;
       setSession(current);
       setReady(true);
     });
-    const params = new URLSearchParams(location.search);
-    if (params.has("error_description")) setError(params.get("error_description") ?? "");
-    return () => data.subscription.unsubscribe();
+    if (code || providerError || callback.current) {
+      for (const key of ["code", "sb_flow_id", "error", "error_code", "error_description"]) {
+        url.searchParams.delete(key);
+      }
+      window.history.replaceState(window.history.state, "", url);
+    }
+    if (providerError) setError(providerError);
+    if (callback.current) {
+      callback.current.then(({data, error}) => {
+        if (!active) return;
+        exchanging = false;
+        setSession(data.session);
+        if (error || !data.session) setError(error?.message ?? "Google sign-in did not return a session. Please try again.");
+        setReady(true);
+      }).catch(() => {
+        if (!active) return;
+        exchanging = false;
+        setError("Could not complete Google sign-in. Please try again.");
+        setReady(true);
+      });
+    }
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, [client]);
 
   async function signIn() {
+    setError("");
     const { error } = await client!.auth.signInWithOAuth({
       provider: "google", options: { redirectTo: window.location.origin + "/" },
     });
