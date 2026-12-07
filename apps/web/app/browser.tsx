@@ -39,6 +39,7 @@ function AddressFilter({label,value,token,onChange}:{label:string,value:string,t
 
 export default function Browser({token}:{token:string}) {
   const [showFilters,setShowFilters]=useState(false);
+  const [showLibrary,setShowLibrary]=useState(false);
   const [draft,setDraft] = useState("");
   const [active,setActive] = useState({words:"",filters:{} as Filters});
   const [view,setView]=useState("all");
@@ -275,18 +276,24 @@ export default function Browser({token}:{token:string}) {
   const contactToken=/(?:^|\s)(from|sent|to):(?:"([^"]*)"|([^\s"]*))$/i.exec(draft);
   const filterChips=Object.entries(active.filters);
   const heading=active.filters.tag || (active.words?"Search results":current?.label??"Search results");
-  return <div className="studio"><aside className="rail">
+  return <div className="studio"><aside className="rail" data-mobile-open={showLibrary}>
+    <Button type="button" variant="ghost" className="mobile-library-toggle"
+      aria-expanded={showLibrary} aria-controls="archive-library"
+      onClick={()=>setShowLibrary(!showLibrary)}>
+      <Archive size={16}/> Browse archive <ChevronDown size={15}/>
+    </Button>
+    <div id="archive-library" className="library-links">
     <div className="rail-label"><Archive size={16}/> Library</div>
     {destinations.map(({id,scope,label,icon:Icon})=><Button type="button" key={id}
       className={scope==="emails" && id!=="all"?"conversation-child":undefined}
       aria-current={current?.id===id && !active.filters.tag?"page":undefined}
-      onClick={()=>{setView(scope==="emails"?id:"all");update("",{in:scope});}}><Icon size={17}/>{label}</Button>)}
+      onClick={()=>{setShowLibrary(false);setView(scope==="emails"?id:"all");update("",{in:scope});}}><Icon size={17}/>{label}</Button>)}
     <div className="rail-label"><Tags size={16}/> Collections
       <Button type="button" className="collection-create" title="New collection" aria-label="New collection" onClick={()=>editCollection("create")}><Plus size={16}/></Button>
     </div>
     {collections.map(({name,color})=><div className="collection-row" key={name}>
       <Button type="button" aria-current={active.filters.tag===name?"page":undefined}
-        onClick={()=>{setView("all");update("",{in:"everything",tag:name});}}><span className={"collection-dot color-"+color}/><span>{name}</span></Button>
+        onClick={()=>{setShowLibrary(false);setView("all");update("",{in:"everything",tag:name});}}><span className={"collection-dot color-"+color}/><span>{name}</span></Button>
       <Button type="button" className="icon-control manage-collection" aria-label={"Manage "+name} title={"Manage "+name}
         onClick={()=>editCollection("color",name,color)}><Ellipsis size={16}/></Button>
     </div>)}
@@ -313,7 +320,7 @@ export default function Browser({token}:{token:string}) {
         </div>
       </form>}
     </DialogContent></Dialog>
-    </aside>
+    </div></aside>
     <Dialog open={Boolean(picker)} onOpenChange={open=>{if(!open && !busy)setPicker(null);}}>
     <DialogContent showCloseButton={false} className="collection-dialog collection-picker" aria-describedby={undefined}
       onEscapeKeyDown={e=>{if(busy)e.preventDefault();}}
