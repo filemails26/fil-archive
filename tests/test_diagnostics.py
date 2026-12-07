@@ -90,6 +90,20 @@ class Diagnostics(unittest.TestCase):
             payload=dict(mimeType="text/plain",body=dict(size=20)))
         inventory_mail(self.db,service)
         inventory_mail(self.db,service,refresh=True)
-        self.assertEqual(api.get.call_count,1)
+        self.assertEqual(api.get.call_count,2)
+        self.assertEqual([call.kwargs["format"] for call in api.get.call_args_list],
+                         ["metadata", "full"])
         self.assertNotIn("body(data",api.get.call_args.kwargs["fields"])
         self.assertEqual(review(self.db,self.cfg)["stats"]["mime_text_bytes"],20)
+
+    def test_unselected_conversation_only_fetches_headers(self):
+        service = MagicMock()
+        api = service.users.return_value.messages.return_value
+        api.list.return_value.execute.return_value = {"messages":[{"id":"one"}]}
+        api.get.return_value.execute.return_value = dict(
+            id="one", threadId="thread", internalDate="100",
+            payload=dict(headers=[dict(name="From",value="other@example.org")]))
+        inventory_mail(self.db, service, cfg=self.cfg)
+        self.assertEqual(api.get.call_args.kwargs["format"], "metadata")
+        self.assertEqual(api.get.call_count, 1)
+        self.assertEqual(review(self.db,self.cfg)["stats"]["messages"], 0)

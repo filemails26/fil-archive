@@ -18,6 +18,7 @@ def open_cache(path=PRIVATE / "inventory.sqlite"):
         );
         CREATE TABLE IF NOT EXISTS scans (collection TEXT PRIMARY KEY, cursor TEXT, complete INTEGER);
         CREATE TABLE IF NOT EXISTS bodies (id TEXT PRIMARY KEY, text TEXT);
+        CREATE TABLE IF NOT EXISTS body_html (id TEXT PRIMARY KEY, text TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS accounts (role TEXT PRIMARY KEY, data TEXT);
     """)
     return db
@@ -64,6 +65,9 @@ def review(db, cfg):
     scans = dict(db.execute("SELECT collection,complete FROM scans"))
     missing = [s for s in ["mail", "drive:owned", *("drive:"+r for r in cfg["shared_folders"])]
                if not scans.get(s)]
+    pending_details = sum(m.get("metadata_only", False) for m in selected)
+    if pending_details:
+        missing.append(f"Gmail details for {pending_details:,} selected messages")
     accounts = {role: json.loads(data) for role, data in db.execute("SELECT * FROM accounts")}
     for role in ("source", "documents", "attachments"):
         account = accounts.get(role, {})
@@ -78,6 +82,7 @@ def review(db, cfg):
                  inline=sum(p["inline"] for p in attachments),
                  attachment_bytes=sum(p["bytes"] for p in attachments),
                  mime_text_bytes=text_bytes, sent_contacts=len(contacts),
+                 messages_pending_details=pending_details,
                  estimated_indexed_bytes_before_attachment_text=3*(text_bytes+metadata_bytes))
     return dict(stats=stats, missing=missing, accounts=accounts, contacts=contacts,
                 threads={k:sorted(v) for k,v in reasons.items()}, messages=selected,
