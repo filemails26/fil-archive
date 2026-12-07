@@ -1,0 +1,35 @@
+{
+  "name": "@archive/web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@radix-ui/react-hover-card": "^1.2.2",
+    "@radix-ui/react-select": "^2.4.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
+    "jose": "^6.0.0",
+    "lucide-react": "^1.88.0",
+    "next": "^16.0.0",
+    "postgres": "^3.4.0",
+    "radix-ui": "^1.8.2",
+    "react": "^19.0.0",
+    "react-day-picker": "^10.0.2",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.0"
+  }
+}
